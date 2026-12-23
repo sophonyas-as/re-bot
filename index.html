@@ -43,6 +43,9 @@ box(4,2,1.5,10,steel,0,88.8,18);box(4,6,3,4,wood,0,87,22);
 // vision
 box(5,4,3,3,0x222222,0,121,-18);const ring=add(5,new THREE.TorusGeometry(9,.8,8,32),0xfff2b0,0,123,0);ring.rotation.x=Math.PI/2;
 [-1,1].forEach(k=>box(5,.4,20,14,0xbfe3f2,k*19,104,-8).rotation.y=k*.6);
+// mounts: ring arms to side walls, camera and mirror brackets
+[-1,1].forEach(k=>{box(5,13.6,1,2.4,steel,k*15.7,123,0);box(5,.8,5,4,steel,k*22.1,123,0);box(5,3.6,1,1.5,steel,k*20.8,104,-8)});
+box(5,3,1,3.5,steel,0,121,-20.8);
 // sensors
 box(6,2,2,5,0xe06a2c,-12,130,0);[[-18,18],[-18,-18],[18,18],[18,-18]].forEach(a=>box(6,4.5,1.5,2,0x2456a6,a[0],38,a[1]));
 // electronics
@@ -164,8 +167,51 @@ const sys=[
 [[-10,-8],[-4,-1.5],[1.5,4.8],[7.2,9],[13,14.5]].forEach(p=>wire([p[0],.8,0],[p[1],.8,0],0xd32f2f));wire([-5,.6,0],[-4,.6,-6],0xd32f2f);label('12 V 10 A',-14,6,0);label('Fuse',-6,3,0);label('E-stop',0,5,0);label('Door switch',6,4,3);label('1000 µF',16,6,0)}]];
 const sel=document.createElement('select');sel.style.cssText='font:inherit;padding:7px;display:none';sys.forEach((s,n)=>sel.add(new Option(s[0],n)));
 const tab=document.createElement('button');tab.textContent='Electronics';$('c').prepend(tab);tab.after(sel);
+const hall=(x,z)=>box(1,1.2,.5,0x111111,x,z);
+sys.push(['Whole electronics','Every system on one bench. Press Next to follow one item, starting at the infrared sensor.',()=>{
+mega();G2.children.forEach(c=>c.position.x+=12);
+ir(-19,-10);label('IR sensor',-19,4,-10);boardW('hx',5,-16,0);cell(-28,0);label('HX711',-16,3,0);label('Load cell',-28,4,0);hall(-18,9);label('Hall sensor',-18,3,9);
+boardW('pi',8,0,-18);label('Raspberry Pi 4',0,4,-18);const w=box(4,2.6,2,0x222222,-13,-19);Y(.9,.6,0x3355aa,0,1.3,1.2,w).rotation.x=Math.PI/2;label('Webcam',-13,5,-19);
+const d=box(8,5,.6,0x111111,13,-19);B(7,4,.1,0x2f7fb5,0,2.5,.36,d);label('Display',13,7,-19);
+boardW('mos',4,15,-9);const st=box(9,.25,1.4,0xf4f4f4,29,-9);for(let i=0;i<7;i++)B(.6,.25,.6,0xffe066,-3.6+i*1.2,.4,0,st);label('MOSFET',15,3,-9);label('LED strip',29,3,-9);
+driver(18,0);stepper(30,0);label('TB6600',18,5,0);label('NEMA 17',30,8,0);servo(17,10);servo(27,10);label('Flap servos',22,8,10);
+const bz=box(3,1.6,3,0x151515,17,18);Y(.35,.2,0,0,1.7,0,bz);[[23,0x2ecc40],[27,0xe53935]].forEach(a=>{Y(.8,1.6,a[1],a[0],1,18);M(new THREE.SphereGeometry(.8,16,12),a[1],a[0],1.8,18)});label('Buzzer + LEDs',22,5,18);
+[-18,-10,-2,6].forEach((x,i)=>{const g=boardW('sr',6,x,18);[-1.7,1.7].forEach(k=>{Y(1.05,1.4,0xc4c9cc,k,.9,0,g);Y(.8,1.45,0x333333,k,.9,0,g)})});label('4 fill sensors',-6,4,18);
+box(8,3,5,0xaeb6bd,-25,29);boardW('fuse',4,-15,29);const e=box(3,1.4,3,0xf2c200,-7,29);Y(1.2,1.2,0xd32f2f,0,2,0,e);box(2.5,1.2,1.5,0x222222,1,29);
+[[-24,-18,'5.1 V buck'],[9,29,'6 V buck']].forEach(a=>{const g=box(4,.4,2.6,0x1d4f86,a[0],a[1]);B(1.2,1,1.2,0x444444,-.6,.7,0,g);B(.8,.8,.8,0x2a6fd6,1,.6,0,g);label(a[2],a[0],4,a[1])});Y(.8,2.4,0x223a6b,15,1.2,29);
+label('12 V supply',-25,6,29);label('E-stop',-7,5,29);label('Door switch',1,4,32);
+const O=[0,.6,0];[[-19,-10],[-16,0],[-18,9],[15,-9],[18,0],[17,10],[27,10],[17,18],[25,18],[-18,18],[-10,18],[-2,18],[6,18]].forEach(p=>wire([p[0],.6,p[1]],O,0xf2b705));
+[[[-28,0],[-16,0],0x2e7d32],[[-13,-19],[0,-18],0x555555],[[0,-18],[13,-19],0x8e6cc0],[[0,-18],[0,0],0x555555],[[15,-9],[29,-9],0xf2b705],[[18,0],[30,0],0x1565c0],
+[[-25,29],[-15,29],0xd32f2f],[[-15,29],[-7,29],0xd32f2f],[[-7,29],[1,29],0xd32f2f],[[1,29],[9,29],0xd32f2f],[[9,29],[15,29],0xd32f2f],[[-15,29],[-24,-18],0xd32f2f],[[-24,-18],[0,-18],0xd32f2f],[[1,29],[18,0],0xd32f2f],[[9,29],[27,10],0xd32f2f]].forEach(a=>wire([a[0][0],.6,a[0][1]],[a[1][0],.6,a[1][1]],a[2]))}]);
+sel.add(new Option('Whole electronics',9));sys.splice(9,0);
+// walkthrough: [title, text, target x, z, signal from, to]
+const W=[['The whole system','Power runs along the front edge, sensors sit on the left, and motors on the right.',0,3],
+['Infrared sensor','An item arrives. The sensor signals the Mega on D2.',-19,-10,[-19,-10],[0,0]],
+['Weighing','The load cell bends, and the HX711 sends the reading to the Mega on D4 and D5.',-16,0,[-28,0],[-16,0]],
+['Light','The Mega uses D6 to switch the MOSFET, which lights the LED strip.',15,-9,[0,0],[15,-9]],
+['Ask the Pi','The Mega tells the Raspberry Pi over USB that the item is ready.',0,-18,[0,0],[0,-18]],
+['Photos','The webcam sends images to the Pi over USB.',-13,-19,[-13,-19],[0,-18]],
+['Result','The Pi shows the class on the display and sends SORT n to the Mega.',13,-19,[0,-18],[0,0]],
+['Chute','The Hall sensor marks home. The Mega pulses the TB6600 on D8 and D9 to turn the stepper.',18,0,[0,0],[18,0]],
+['Flaps','D11 and D12 open the two servos.',22,10,[0,0],[17,10]],
+['Fill level','The ultrasonic sensor of that bin reports how full it is.',-6,18,[-10,18],[0,0]],
+['Alerts','If there is a jam or a full bin, the buzzer and red LED warn you.',20,18,[0,0],[17,18]],
+['Power and safety','12 V passes the fuse. The E-stop and door switch cut the motor and servo power, while the Pi stays on.',-7,29,[-25,29],[9,29]]];
+let k=0;const nb=document.createElement('button'),nn=document.createElement('button');nb.textContent='Previous';nn.textContent='Next';$('t').after(nb,nn);
+const pin=document.createElement('div');pin.style.cssText='position:absolute;transform:translate(-50%,-100%);color:#e0245e;font-size:30px;line-height:1;pointer-events:none';pin.textContent='▼';v.style.position='relative';v.appendChild(pin);
+const dot=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),new THREE.MeshBasicMaterial({color:0xe0245e,depthTest:false}));dot.renderOrder=9;S.add(dot);
+let tx=0,tz=0,was=false;
+function go(n){k=Math.max(0,Math.min(W.length-1,n));const s=W[k];$('h').textContent=k?k+' of '+(W.length-1)+': '+s[0]:s[0];$('t').textContent=s[1];nb.disabled=!k;nn.disabled=k==W.length-1}
+nb.onclick=()=>go(k-1);nn.onclick=()=>go(k+1);
+(function tick(now){const a=E.visible&&sel.value==='9';nb.style.display=nn.style.display=a?'':'none';
+if(a){if(!was){go(0);az=0;el=1;dist=100}const s=W[k];tx+=(s[2]-tx)*.08;tz+=(s[3]-tz)*.08;dist+=((k?62:100)-dist)*(k?.08:.05);E.position.set(-tx,0,-tz);
+const q=new THREE.Vector3(s[2]-tx,5.5+Math.sin(now/160)*.5,s[3]-tz).project(cam);pin.style.left=(q.x+1)/2*v.clientWidth+'px';pin.style.top=(1-q.y)/2*v.clientHeight+'px';
+dot.visible=!!s[4];if(s[4]){const u=(now/1400)%1,p=s[4],r=s[5];dot.position.set(p[0]+(r[0]-p[0])*u-tx,.6+8*u*(1-u),p[1]+(r[1]-p[1])*u-tz)}
+pin.style.display=k?'':'none'}else{E.position.set(0,0,0);pin.style.display='none';dot.visible=false;if(was)k=0}
+was=a;requestAnimationFrame(tick)})(0);
+
 const builds=['b','n','x','run','q'].map($);let on=false;
-function pick(){E.children.slice().forEach(c=>E.remove(c));G2=new THREE.Group();E.add(G2);const s=sys[sel.value];if(sel.value!='8')mega();s[2]();$('h').textContent=s[0];$('t').textContent=s[1];az=0;el=.9;ty=0;dist=52}
+function pick(){E.children.slice().forEach(c=>E.remove(c));G2=new THREE.Group();E.add(G2);const s=sys[sel.value];if(sel.value<8)mega();s[2]();$('h').textContent=s[0];$('t').textContent=s[1];az=0;el=.9;ty=0;dist=52}
 sel.onchange=pick;
 tab.onclick=()=>{on=!on;if(on){run=0;item.visible=false;show();G.forEach(g=>g.visible=false);E.visible=true;pick()}else{E.visible=false;az=.6;el=.35;show()}
 builds.forEach(e=>e.style.display=on?'none':'');sel.style.display=on?'':'none';tab.textContent=on?'Back to build':'Electronics'};
