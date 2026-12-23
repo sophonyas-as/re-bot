@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Sorting bin build in 3D</title>
+<meta name="claude:search" content="A step-by-step 3D assembly model of a four-stream waste sorting bin. Step through the build, rotate and zoom the model, and run the chute and flaps to see how an item is routed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{--bg:#e8edf0;--ink:#14232d;--p:#fff;--a:#0b6e99;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101c24;--ink:#e3edf2;--p:#1a2a35;--a:#63c4ea;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101c24;--ink:#e3edf2;--p:#1a2a35;--a:#63c4ea;color-scheme:dark}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
+#v{flex:1;min-height:0;touch-action:none;cursor:grab}canvas{display:block}
+#c{background:var(--p);padding:12px 16px}h1{font-size:17px;margin:0 0 4px}p{margin:0 0 10px;min-height:3em}
+button{font:inherit;padding:7px 14px;margin:0 6px 4px 0;border:1px solid var(--a);background:none;color:var(--ink);border-radius:4px}button:disabled{opacity:.4}</style></head>
+<body><div id="v"></div><div id="c"><h1 id="h"></h1><p id="t"></p><button id="b">Back</button><button id="n">Next step</button><button id="run">Run a sort</button><button id="x">Hide walls</button><select id="q" aria-label="Show one component" style="font:inherit;padding:7px"><option value="">Show one component…</option></select></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const v=document.getElementById('v'),$=i=>document.getElementById(i);
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,1,2000),r=new THREE.WebGLRenderer({antialias:true,alpha:true});
+r.setPixelRatio(devicePixelRatio);v.appendChild(r.domElement);
+S.add(new THREE.HemisphereLight(0xffffff,0x445566,.95));const d=new THREE.DirectionalLight(0xffffff,.45);d.position.set(80,160,120);S.add(d);
+const G=[...Array(9)].map(()=>{const g=new THREE.Group();S.add(g);return g});
+function add(s,geo,col,x,y,z,o,par){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,transparent:o<1,opacity:o||1,side:2,depthWrite:!(o<1)}));
+m.position.set(x,y,z);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x223344,transparent:true,opacity:.5})));(par||G[s]).add(m);m.userData={s,o:o||1};return m}
+const box=(s,w,h,dp,c,x,y,z,o,p)=>add(s,new THREE.BoxGeometry(w,h,dp),c,x,y,z,o,p);
+const cyl=(s,a,b,h,c,x,y,z,p)=>add(s,new THREE.CylinderGeometry(a,b,h,24),c,x,y,z,1,p);
+const wood=0xc69c6d,steel=0xaab4bc;
+// frame
+const walls=[box(1,1.5,133.5,48,wood,-23.25,66.75,0,.18),box(1,1.5,133.5,48,wood,23.25,66.75,0,.18),box(1,45,133.5,1.5,wood,0,66.75,-23.25,.18)];
+box(1,45,1.5,45,wood,0,7.25,0);
+[[48,18,0,-15],[48,18,0,15],[12.5,12,-17.75,0],[12.5,12,17.75,0]].forEach(a=>box(1,a[0],1.5,a[1],wood,a[2],134.25,a[3],.35));
+// drive and bins
+box(2,4.2,4.5,4.2,0x333333,0,4,0);cyl(2,.4,.4,50,steel,0,31,0);
+box(2,5,1.5,45,wood,0,39.25,0);box(2,20,1.5,5,wood,-12.5,39.25,0);box(2,20,1.5,5,wood,12.5,39.25,0);cyl(2,1.1,1.1,1.7,0x222222,0,39.3,0);
+[[-12.5,12.5,0x3a8f4a],[-12.5,-12.5,0xd9a514],[12.5,12.5,0x2f6fb5],[12.5,-12.5,0x666666]].forEach(a=>box(2,19.6,30,19.6,a[2],a[0],23,a[1],.55));
+const chute=new THREE.Group();G[2].add(chute);
+const half=add(2,new THREE.CylinderGeometry(7,7,25,20,1,true,-Math.PI/2,Math.PI),steel,0,0,0,1,chute);
+half.rotation.set(Math.PI*130/180,0,0);half.position.set(0,49,8);
+// funnel + collar
+box(3,10.5,1.5,45,wood,-17.25,77.25,0);box(3,10.5,1.5,45,wood,17.25,77.25,0);box(3,24,1.5,10.5,wood,0,77.25,-17.25);box(3,24,1.5,10.5,wood,0,77.25,17.25);
+const fg=new THREE.CylinderGeometry(12*Math.SQRT2,5*Math.SQRT2,18,4,1,true);fg.rotateY(Math.PI/4);add(3,fg,steel,0,69,0,.85);
+[[27,1.5,0,-12.75],[27,1.5,0,12.75],[1.5,24,-12.75,0],[1.5,24,12.75,0]].forEach((a,i)=>box(3,a[0],12,a[1],wood,a[2],84,a[3],i==1?.3:.8));
+// flap tray
+const flaps=[-1,1].map(k=>{const h=new THREE.Group();h.position.set(k*11.5,90.5,0);G[4].add(h);box(4,11.4,.5,22.8,0x8fd3e8,-k*5.7,0,0,.8,h);box(4,4,2.5,2,0x333333,k*2,0,12,1,h);return h});
+[[32,4.5,0,-13.75],[32,4.5,0,13.75],[4.5,23,-13.75,0],[4.5,23,13.75,0]].forEach(a=>box(4,a[0],1,a[1],wood,a[2],90,a[3]));
+box(4,2,1.5,10,steel,0,88.8,18);box(4,6,3,4,wood,0,87,22);
+// vision
+box(5,4,3,3,0x222222,0,121,-18);const ring=add(5,new THREE.TorusGeometry(9,.8,8,32),0xfff2b0,0,123,0);ring.rotation.x=Math.PI/2;
+[-1,1].forEach(k=>box(5,.4,20,14,0xbfe3f2,k*19,104,-8).rotation.y=k*.6);
+// sensors
+box(6,2,2,5,0xe06a2c,-12,130,0);[[-18,18],[-18,-18],[18,18],[18,-18]].forEach(a=>box(6,4.5,1.5,2,0x2456a6,a[0],38,a[1]));
+// electronics
+box(7,20,28,.5,0x1f4d3a,8,110,-25);box(7,10,6,1.5,0x11776f,8,116,-26);box(7,8,6,1.5,0x2f8f3f,8,104,-26);
+box(7,16,10,2,0x222222,0,113,25);cyl(7,3,3,3,0xd32f2f,-16,100,25).rotation.x=Math.PI/2;
+// door
+box(8,44.6,133,1.5,wood,0,67,23.25,.22);
+const info=[['Cardboard mock-up first','Test flaps, funnel and chute with 20 bottle drops. The model below shows the finished parts in build order.'],
+['1. Frame and deck','Sides 48 × 133.5, back 45 × 133.5, deck top at 8 cm, top panel with a 23 × 12 intake hole.'],
+['2. Chute drive and bins','Stepper under the deck, 8 mm rod, brace with 608 bearing at 40 cm, chute, four 20 × 20 × 30 bins. Check 50 moves.'],
+['3. Funnel and collar','Shelf top at 78 cm, square funnel 24 to 10 cm, 12 cm collar. The chute must turn without touching.'],
+['4. Weighing flap tray','Flaps and servos ride on a frame held only by the load cell. Check zero after 50 flap cycles.'],
+['5. Chamber','Webcam, LED ring and two mirrors. Check that a 22 cm item is fully in frame.'],
+['6. Sensors','IR sensor at the intake and one ultrasonic sensor per bin.'],
+['7. Electronics','Panel on the back, display and E-stop on the front. E-stop must cut motors and servos.'],
+['8. Service door','Hinged front door with the door switch.']];
+let i=0,hide=false,run=0,az=.6,el=.35,dist=330,ty=68;
+const K=(s,a,b)=>G[s].children.slice(a,b);
+const parts=[['Frame and deck',G[1].children,'MDF walls, deck and top panel with the intake hole.'],
+['Chute drive',[...K(2,0,6),chute],'Stepper, 8 mm rod, brace with bearing and the rotating chute.'],
+['Collection bins',K(2,6,10),'Four removable 20 × 20 × 30 cm bins.'],
+['Funnel and collar',G[3].children,'Square funnel, 24 to 10 cm, under a 12 cm collar that gives the flaps room to hang.'],
+['Flap tray and load cell',G[4].children,'Two servo flaps on a frame carried only by the load cell, so it can weigh the item.'],
+['Camera, light and mirrors',G[5].children,'Webcam, LED ring and two side mirrors.'],
+['Sensors',G[6].children,'IR intake sensor (orange) and four ultrasonic fill sensors (blue), in their mounting positions.'],
+['Electronics, display and E-stop',G[7].children,'Simplified blocks: the panel at the back, the display and E-stop at the front.'],
+['Service door',G[8].children,'Full-height front door with the door switch. The switch is not modelled.']];
+parts.forEach((p,n)=>$('q').add(new Option(p[0],n)));
+function show(){$('q').value='';ty=68;dist=330;$('n').textContent='Next step';G.forEach(g=>g.children.forEach(c=>c.visible=true));G.forEach((g,s)=>g.visible=i==0||s<=i);walls.forEach(w=>w.visible=!hide);G[8].visible=(i==0||i==8)&&!hide;
+G.forEach((g,s)=>g.traverse(m=>{if(m.isMesh)m.material.emissive.setHex(i&&s==i?0x333311:0)}));
+$('h').textContent=info[i][0];$('t').textContent=info[i][1];$('b').disabled=i==0;$('n').disabled=i==8;}
+$('q').onchange=e=>{const n=e.target.value;if(n===''){show();return}const p=parts[n];run=0;item.visible=false;chute.rotation.y=0;flaps.forEach(f=>f.rotation.z=0);
+G.forEach(g=>{g.visible=true;g.children.forEach(c=>c.visible=p[1].includes(c));g.traverse(m=>{if(m.isMesh)m.material.emissive.setHex(0)})});
+const bb=new THREE.Box3();p[1].forEach(c=>bb.expandByObject(c));ty=bb.getCenter(new THREE.Vector3()).y;dist=Math.max(70,bb.getSize(new THREE.Vector3()).length()*2);
+$('h').textContent=p[0];$('t').textContent=p[2];$('b').disabled=true;$('n').disabled=false;$('n').textContent='Back to build';};
+$('b').onclick=()=>{i--;show()};$('n').onclick=()=>{if($('q').value==='')i++;show()};$('x').onclick=e=>{hide=!hide;e.target.textContent=hide?'Show walls':'Hide walls';show()};
+const item=cyl(0,3,3,14,0x39b86a,0,0,0,S);item.visible=false;let bin=0,t0=0;
+$('run').onclick=()=>{if(run)return;if(i<4)i=4;show();run=1;t0=performance.now();bin=(bin+1)%4};
+let px,py;v.onpointerdown=e=>{px=e.clientX;py=e.clientY;v.setPointerCapture(e.pointerId)};
+v.onpointermove=e=>{if(!v.hasPointerCapture(e.pointerId))return;az-=(e.clientX-px)*.008;el=Math.max(-.1,Math.min(1.4,el+(e.clientY-py)*.006));px=e.clientX;py=e.clientY};
+v.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(40,Math.min(600,dist+e.deltaY*.3))},{passive:false});
+function loop(now){const w=v.clientWidth,h=v.clientHeight;r.setSize(w,h,false);r.domElement.style.width=w+'px';r.domElement.style.height=h+'px';cam.aspect=w/h;cam.updateProjectionMatrix();
+const k=Math.max(1,.9/cam.aspect)*dist;cam.position.set(k*Math.sin(az)*Math.cos(el),ty+k*Math.sin(el),k*Math.cos(az)*Math.cos(el));cam.lookAt(0,ty,0);
+if(run){const t=(now-t0)/1000,a=[-.785,.785,2.356,-2.356][bin],c=Math.min(1,t);chute.rotation.y=a*c;
+const open=(d)=>t>1.2+d&&t<3?Math.min(1,(t-1.2-d)*3):0;flaps[0].rotation.z=-open(0)*1.571;flaps[1].rotation.z=open(.3)*1.571;
+item.visible=t<3.2;let y=94,rad=0;if(t>1.5){y=Math.max(60,94-(t-1.5)*40)}if(t>2.4){const f=Math.min(1,(t-2.4)/.8);y=60-f*35;rad=f*17.7}
+item.position.set(Math.sin(a)*rad,y,Math.cos(a)*rad);if(t>3.6){run=0;item.visible=false}}
+r.render(S,cam);requestAnimationFrame(loop)}show();requestAnimationFrame(loop);
+</script></body></html>
